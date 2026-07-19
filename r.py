@@ -1,18 +1,18 @@
 import discord
-import datetime
 import asyncio
 import random
+import time
 from discord.ext import commands
 # =================== CONFIGURATION ===================
 TOKEN = "YOUR_BOT_TOKEN_HERE"
 
-# Put your 5 channel IDs here
+# Put your channel IDs here (you can have as many as you want)
 CHANNEL_IDS = [
-    1272977741184110663,  # Channel 1
-    1291046013720592404,  # Channel 2
-    1500022632396095488,  # Channel 3
-    1272979005536075869,  # Channel 4
-    1272977855424233573,  # Channel 5
+    1272977741184110663,
+    1291046013720592404,
+    1500022632396095488,
+    1272979005536075869,
+    1272977855424233573,
     1307295966256435230,
     1302901426057383966,
     1284285687100604518,
@@ -32,7 +32,7 @@ REACTION_EMOJIS = [
     "👏", "🤝", "💡", "⭐", "🏆"
 ]
 
-MAX_MSG_AGE_SECONDS = 1800      # Messages older than this are skipped (1 min)
+MAX_MSG_AGE_SECONDS = 1800       # Messages older than this are skipped (1 min)
 COOLDOWN_SECONDS = 300         # 5 min cooldown after each reaction
 CHECK_INTERVAL_SECONDS = 10    # How often to poll when idle (no new msgs)
 # ======================================================
@@ -46,19 +46,20 @@ async def watch_loop():
     print(f"📡 Started watching {len(CHANNEL_IDS)} channels...\n")
 
     while not bot.is_closed():
-        now = datetime.datetime.now(datetime.timezone.utc)
+        # Using time.time() avoids the timezone-aware/naive error completely
+        now = time.time()
         newest_msg = None
 
         # Scan every watched channel for fresh messages
         for channel_id in CHANNEL_IDS:
             channel = bot.get_channel(channel_id)
             if channel is None:
-                print(f"⚠️  Channel {channel_id} not found — check ID & permissions")
                 continue
 
             try:
                 async for msg in channel.history(limit=10):
-                    age = (now - msg.created_at).total_seconds()
+                    # Calculate age using simple float timestamps
+                    age = now - msg.created_at.timestamp()
 
                     # Rule 4: skip messages older than 1 min
                     if age > MAX_MSG_AGE_SECONDS:
@@ -78,7 +79,7 @@ async def watch_loop():
                         newest_msg = msg
 
             except discord.Forbidden:
-                print(f"🚫 No read permission in #{channel.name}")
+                print(f"🚫 No read permission in channel ID {channel_id}")
             except Exception as e:
                 print(f"❌ Error reading channel {channel_id}: {e}")
 
@@ -89,9 +90,10 @@ async def watch_loop():
             
             try:
                 await newest_msg.add_reaction(chosen_emoji)
+                age_of_reacted_msg = now - newest_msg.created_at.timestamp()
                 print(f"✅  Reacted with {chosen_emoji} to {newest_msg.author.display_name} "
                       f"in #{newest_msg.channel.name}  "
-                      f"({(now - newest_msg.created_at).total_seconds():.0f}s old)")
+                      f"({age_of_reacted_msg:.0f}s old)")
             except Exception as e:
                 print(f"❌  Failed to react: {e}")
 
@@ -106,7 +108,7 @@ async def watch_loop():
 @bot.event
 async def on_ready():
     print(f"🤖 Logged in as {bot.user}  (ID: {bot.user.id})")
-    print(f"📡 Watching channels: {CHANNEL_IDS}")
+    print(f"📡 Watching {len(CHANNEL_IDS)} channels")
     print(f"🎲 Emoji pool: {len(REACTION_EMOJIS)} emojis")
     print("=" * 50)
     bot.loop.create_task(watch_loop())
