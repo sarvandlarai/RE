@@ -1,7 +1,6 @@
 import discord
 import asyncio
 import random
-import time
 from discord.ext import commands
 # =================== CONFIGURATION ===================
 TOKEN = "YOUR_BOT_TOKEN_HERE"
@@ -24,7 +23,7 @@ CHANNEL_IDS = [
     1284201259070525471,
 ]
 
-# Pool of common emojis — the bot picks one at random for each reaction
+# Pool of common emojis
 REACTION_EMOJIS = [
     "👍", "❤️", "😂", "😮", "😢", 
     "🔥", "🎉", "👀", "🚀", "💯", 
@@ -37,6 +36,8 @@ COOLDOWN_SECONDS = 300         # 5 min
 CHECK_INTERVAL_SECONDS = 10    # 10 sec
 # ======================================================
 
+# ======================================================
+
 bot = commands.Bot(command_prefix=">", self_bot=True)
 
 
@@ -46,11 +47,12 @@ async def watch_loop():
     print(f"📡 Watching {len(CHANNEL_IDS)} channels...\n")
 
     while not bot.is_closed():
-        now = time.time()
+        # Use discord's UTC time instead of device time to fix Termux sync issues
+        now = discord.utils.utcnow()
         newest_msg = None
         
         print("=" * 50)
-        print(f"[{time.strftime('%H:%M:%S')}] 🔍 SCANNING CHANNELS...")
+        print(f"[{now.strftime('%H:%M:%S')}] 🔍 SCANNING CHANNELS...")
 
         for channel_id in CHANNEL_IDS:
             channel = bot.get_channel(channel_id)
@@ -60,21 +62,27 @@ async def watch_loop():
                 continue
 
             try:
-                async for msg in channel.history(limit=1000):
-                    age = now - msg.created_at.timestamp()
+                async for msg in channel.history(limit=10):
+                    # Calculate age safely
+                    age = (now - msg.created_at).total_seconds()
 
+                    # 1. Skip old messages (NOW SHOWS EXACTLY HOW OLD IT THINKS IT IS)
                     if age > MAX_MSG_AGE_SECONDS:
+                        print(f"   ⏩ Channel #{channel.name} | Msg by {msg.author.display_name} -> Skipped (Too old: {age:.0f}s)")
                         continue
 
+                    # 2. Skip bot messages
                     if msg.author.bot:
                         print(f"   🤖 Channel #{channel.name} | Msg by Bot -> Skipped (Bot message)")
                         continue
 
+                    # 3. Skip already reacted
                     already_reacted = any(reaction.me for reaction in msg.reactions)
                     if already_reacted:
                         print(f"   ✅ Channel #{channel.name} | Msg by {msg.author.display_name} -> Skipped (Already reacted)")
                         continue
 
+                    # If it passes all checks, it's valid!
                     print(f"   🟢 Channel #{channel.name} | Msg by {msg.author.display_name} -> VALID! (Age: {age:.0f}s)")
 
                     if newest_msg is None or msg.created_at > newest_msg.created_at:
@@ -87,7 +95,7 @@ async def watch_loop():
 
         if newest_msg:
             chosen_emoji = random.choice(REACTION_EMOJIS)
-            age_of_reacted_msg = now - newest_msg.created_at.timestamp()
+            age_of_reacted_msg = (now - newest_msg.created_at).total_seconds()
             
             print(f"\n🎯 TARGET FOUND: Reacting to {newest_msg.author.display_name} in #{newest_msg.channel.name} with {chosen_emoji}")
             
