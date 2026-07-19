@@ -2,7 +2,7 @@ import discord
 import datetime
 import asyncio
 import random
-
+from discord.ext import commands
 # =================== CONFIGURATION ===================
 TOKEN = "YOUR_BOT_TOKEN_HERE"
 
