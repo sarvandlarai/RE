@@ -2,7 +2,7 @@ import discord
 import asyncio
 import random
 import time
-
+from discord.ext import commands
 # =================== CONFIGURATION ===================
 TOKEN = "YOUR_BOT_TOKEN_HERE"
 
@@ -32,7 +32,7 @@ REACTION_EMOJIS = [
     "👏", "🤝", "💡", "⭐", "🏆"
 ]
 
-MAX_MSG_AGE_SECONDS = 60       # 1 min
+MAX_MSG_AGE_SECONDS = 7200       # 1 min
 COOLDOWN_SECONDS = 300         # 5 min
 CHECK_INTERVAL_SECONDS = 10    # 10 sec
 # ======================================================
@@ -66,7 +66,7 @@ async def watch_loop():
                 continue
 
             try:
-                async for msg in channel.history(limit=10):
+                async for msg in channel.history(limit=1000):
                     age = now - msg.created_at.timestamp()
 
                     if age > MAX_MSG_AGE_SECONDS:
