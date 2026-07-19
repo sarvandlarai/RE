@@ -37,13 +37,7 @@ COOLDOWN_SECONDS = 300         # 5 min
 CHECK_INTERVAL_SECONDS = 10    # 10 sec
 # ======================================================
 
-intents = discord.Intents.default()
-intents.guilds = True
-intents.messages = True
-intents.message_content = True
-intents.reactions = True
-
-bot = discord.Client(intents=intents)
+bot = commands.Bot(command_prefix=">", self_bot=True)
 
 
 async def watch_loop():
